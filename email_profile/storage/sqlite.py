@@ -106,3 +106,17 @@ class StorageSQLite(StorageABC):
 
     def __repr__(self) -> str:
         return f"StorageSQLite(url={self.url!r})"
+
+    def update_flags(self, *, mailbox: str, uid: str, flags: str) -> bool:
+        """Update stored flags for one message. Returns True if a row changed."""
+        with self._session_factory() as session:
+            row = (
+                session.query(RawModel)
+                .filter(RawModel.uid == uid, RawModel.mailbox == mailbox)
+                .first()
+            )
+            if row is None:
+                return False
+            row.flags = flags
+            session.commit()
+            return True

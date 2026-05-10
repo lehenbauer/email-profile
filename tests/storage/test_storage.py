@@ -70,3 +70,24 @@ class TestStorageRaw(TestCase):
         self.storage.save(_raw("<b@x>", uid="20", mailbox="Sent"))
         self.assertEqual(self.storage.uids("INBOX"), {"10"})
         self.assertEqual(self.storage.uids("Sent"), {"20"})
+
+    def test_update_flags(self):
+        self.storage.save(_raw("<a@x>", uid="10", mailbox="INBOX"))
+        self.assertTrue(
+            self.storage.update_flags(
+                mailbox="INBOX",
+                uid="10",
+                flags="\\Answered \\Seen",
+            )
+        )
+        result = self.storage.get("<a@x>")
+        self.assertEqual(result.flags, "\\Answered \\Seen")
+
+    def test_update_flags_returns_false_for_missing_row(self):
+        self.assertFalse(
+            self.storage.update_flags(
+                mailbox="INBOX",
+                uid="missing",
+                flags="\\Seen",
+            )
+        )

@@ -158,12 +158,17 @@ class Sync:
 
         if skip_duplicates:
             existing_ids = storage.ids(mailbox.name)
+            existing_uids = storage.uids(mailbox.name)
             server_msg_ids = Fetch.fetch_message_ids(client, server_uids)
-            new_uids = [
-                uid
-                for uid, mid in server_msg_ids.items()
-                if mid not in existing_ids
-            ]
+            new_uids = []
+            for uid in server_uids:
+                mid = server_msg_ids.get(uid)
+                if mid is None:
+                    if uid not in existing_uids:
+                        new_uids.append(uid)
+                    continue
+                if mid not in existing_ids:
+                    new_uids.append(uid)
         else:
             new_uids = server_uids
 
@@ -180,7 +185,7 @@ class Sync:
         fetch = Fetch(
             client=client,
             mailbox=mailbox,
-            spec=F.rfc822() + F.flags(),
+            spec=F.body_peek() + F.flags(),
             chunk_size=CHUNK_FETCH,
         )
 
